@@ -1,4 +1,4 @@
-//Microsoft Developer Studio generated resource script.
+// Microsoft Visual C++ generated resource script.
 //
 #include "resource.h"
 
@@ -9,9 +9,12 @@
 //
 #include <windows.h>
 #include "version.h"
+//#include "resourceW.h"
 
 /////////////////////////////////////////////////////////////////////////////
 #undef APSTUDIO_READONLY_SYMBOLS
+
+
 
 /////////////////////////////////////////////////////////////////////////////
 // English (U.S.) resources
@@ -28,21 +31,23 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 // TEXTINCLUDE
 //
 
-1 TEXTINCLUDE DISCARDABLE 
+1 TEXTINCLUDE 
 BEGIN
     "resource.h\0"
 END
 
-2 TEXTINCLUDE DISCARDABLE 
+2 TEXTINCLUDE 
 BEGIN
     "#include <windows.h>\r\n"
     "#include ""version.h""\r\n"
+    "//#include ""resourceW.h""\r\n"
     "\0"
 END
 
-3 TEXTINCLUDE DISCARDABLE 
+3 TEXTINCLUDE 
 BEGIN
     "#include ""resource2.rc""\r\n"
+    "//#include ""resourceW.rc""\r\n"
     "\r\n"
     "\0"
 END
@@ -60,6 +65,7 @@ END
 // Generated from the TEXTINCLUDE 3 resource.
 //
 #include "resource2.rc"
+//#include "resourceW.rc"
 
 
 /////////////////////////////////////////////////////////////////////////////
