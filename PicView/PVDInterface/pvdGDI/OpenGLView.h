@@ -2,7 +2,7 @@
 
 #include <windows.h>
 #include <gdiplus.h>
-#include <gl/gl.h>
+#include <GL/gl.h>
 #include <cstdint>
 
 class OpenGLView {
