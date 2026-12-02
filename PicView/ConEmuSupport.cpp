@@ -1,6 +1,6 @@
 
 #include <windows.h>
-#include <TCHAR.H>
+#include <tchar.h>
 #include "ConEmuSupport.h"
 
 typedef HWND (WINAPI *FGetFarHWND2)(BOOL abConEmuOnly);

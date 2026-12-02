@@ -1,6 +1,6 @@
 
 #include <windows.h>
-#include <GdiPlus.h>
+#include <gdiplus.h>
 #define DEFINE_OPTIONS
 #include "../../Options.h"
 #include "../PictureViewPlugin.h"

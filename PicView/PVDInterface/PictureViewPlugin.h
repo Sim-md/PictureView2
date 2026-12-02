@@ -1,7 +1,7 @@
 #ifndef PICTUREVIEWPLUGIN_H
 #define PICTUREVIEWPLUGIN_H
 
-#include <PshPack4.h>
+#include <pshpack4.h>
 
 // Интерфейс PVD субплагинов-декодеров, v2.0
 
@@ -729,7 +729,7 @@ void __stdcall pvdCancel2(void *pContext);
 #endif
 
 
-#include <PopPack.h>
+#include <poppack.h>
 
 
 // Some conversions

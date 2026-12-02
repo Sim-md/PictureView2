@@ -30,7 +30,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "PictureView_Class.h"
 #include "PictureView_Lang.h"
 #include "PVDInterface/BltHelper.h"
-#include <GdiPlus.h>
+#include <gdiplus.h>
 
 
 DWORD WINAPI CMYK_ThreadProc(void*)

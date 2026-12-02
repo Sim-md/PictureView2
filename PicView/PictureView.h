@@ -30,7 +30,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define _FAR_NO_NAMELESS_UNIONS
 
 #include "headers/plugin.hpp"
-#include <TCHAR.h>
+#include <tchar.h>
 
 typedef unsigned int uint;
 typedef unsigned __int8 u8;

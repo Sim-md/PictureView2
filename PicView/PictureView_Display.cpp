@@ -32,7 +32,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "PVDManager.h"
 #include <wininet.h>
 #include <shlobj.h>
-#include <ShObjIdl.h>
+#include <shobjidl.h>
 //
 #include "ConEmuSupport.h"
 #include "PictureView_Lang.h"

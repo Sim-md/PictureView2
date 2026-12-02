@@ -46,8 +46,8 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //#define ASSERT_ON_PROCNOTFOUND
 
 #include <windows.h>
-#include <Tlhelp32.h>
-#include <CrtDbg.h>
+#include <tlhelp32.h>
+#include <crtdbg.h>
 #include "SetHook.h"
 
 //#include <WinInet.h>

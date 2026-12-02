@@ -29,12 +29,12 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <windows.h>
 #include <rpc.h>
-#include <TCHAR.h>
+#include <tchar.h>
 #include <malloc.h>
 #include <map>
 #include <vector>
 #include <crtdbg.h>
-#include <TlHelp32.h>
+#include <tlhelp32.h>
 #include "version.h"
 #include "Memory.h"
 #include "SetHook.h"

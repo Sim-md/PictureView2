@@ -3,7 +3,7 @@
 #include "PictureView_Lang.h"
 #include "PVDManager.h"
 #include "PVDInterface/BltHelper.h"
-#include <ShObjIdl.h>
+#include <shobjidl.h>
 #include "headers/farcolor.hpp"
 
 extern RECT GetDisplayRect();

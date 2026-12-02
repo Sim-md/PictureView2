@@ -28,10 +28,10 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 #include <windows.h>
-#include <TCHAR.h>
+#include <tchar.h>
 #include <malloc.h>
 #include <rpc.h>
-#include "Version.h"
+#include "version.h"
 
 // Far2 & Far3 plugin API's
 #define _FAR_NO_NAMELESS_UNIONS

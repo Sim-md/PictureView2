@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include <Dbghelp.h>
+#include <dbghelp.h>
 
 void DebugDump(LPCWSTR asText, LPCWSTR asTitle)
 {
