@@ -422,6 +422,44 @@ struct GDIPlusImage
 		nRefCount ++;
 	};
 
+	Gdiplus::Status CopyActiveFrame(Gdiplus::GpBitmap** bitmap)
+	{
+		// A GIF clone can still use the animated decoder and revert to its
+		// first frame when drawn or locked. Copy the selected pixels instead.
+		Gdiplus::GpRect rect(0, 0, lWidth, lHeight);
+		Gdiplus::BitmapData source{};
+		auto status = gdi->GdipBitmapLockBits(img, &rect, Gdiplus::ImageLockModeRead,
+			PixelFormat32bppARGB, &source);
+		if (status != Gdiplus::Ok)
+			return status;
+
+		Gdiplus::GpBitmap* copy = nullptr;
+		status = gdi->GdipCreateBitmapFromScan0(lWidth, lHeight, 0, PixelFormat32bppARGB, nullptr, &copy);
+		if (status == Gdiplus::Ok) {
+			Gdiplus::BitmapData target{};
+			status = gdi->GdipBitmapLockBits(copy, &rect, Gdiplus::ImageLockModeWrite,
+				PixelFormat32bppARGB, &target);
+			if (status == Gdiplus::Ok) {
+				const size_t rowBytes = static_cast<size_t>(lWidth) * sizeof(Gdiplus::ARGB);
+				for (UINT y = 0; y < lHeight; ++y) {
+					const auto src = static_cast<const BYTE*>(source.Scan0) + static_cast<ptrdiff_t>(source.Stride) * y;
+					const auto dst = static_cast<BYTE*>(target.Scan0) + static_cast<ptrdiff_t>(target.Stride) * y;
+					memcpy(dst, src, rowBytes);
+				}
+				status = gdi->GdipBitmapUnlockBits(copy, &target);
+			}
+		}
+
+		const auto unlockStatus = gdi->GdipBitmapUnlockBits(img, &source);
+		if (status == Gdiplus::Ok)
+			status = unlockStatus;
+		if (status == Gdiplus::Ok)
+			*bitmap = copy;
+		else if (copy)
+			gdi->GdipDisposeImage(copy);
+		return status;
+	}
+
 	struct GDIPlusImage* Clone()
 	{
 		struct GDIPlusImage* newimg = (struct GDIPlusImage*)CALLOC(sizeof(struct GDIPlusImage));
@@ -433,7 +471,8 @@ struct GDIPlusImage
 		lstrcpyn(newimg->szFileName, szFileName, MAX_PATH);
 #endif
 
-		Gdiplus::Status lRc = gdi->GdipCloneBitmapAreaI(0,0,lWidth,lHeight, pf, img, &newimg->img);
+		const auto lRc = Animation ? CopyActiveFrame(&newimg->img)
+			: gdi->GdipCloneBitmapAreaI(0, 0, lWidth, lHeight, pf, img, &newimg->img);
 		if (lRc) {
 			nErrNumber = PGE_ERROR_BASE+(int)lRc;
 			FREE(newimg);
@@ -446,8 +485,8 @@ struct GDIPlusImage
 		//pTransparent;
 		newimg->lWidth = lWidth;
 		newimg->lHeight = lHeight;
-		newimg->pf = pf;
-		newimg->nBPP = nBPP;
+		newimg->pf = Animation ? PixelFormat32bppARGB : pf;
+		newimg->nBPP = Animation ? 32 : nBPP;
 		newimg->nPages = 1;
 		newimg->lFrameTime = lFrameTime;
 		newimg->nActivePage = 0;
@@ -1015,6 +1054,7 @@ BOOL __stdcall pvdPageInfo2(void *pContext, void *pImageContext, pvdInfoPage2 *p
 	_ASSERTE(pImage->lHeight>0);
 	pPageInfo->lHeight = pImage->lHeight;
 	pPageInfo->nBPP = pImage->nBPP;
+	pPageInfo->lFrameTime = pImage->lFrameTime;
 	return TRUE;
 }
 
@@ -1147,6 +1187,11 @@ BOOL __stdcall pvdDisplayCreate2(void *pContext, pvdInfoDisplayCreate2* pDisplay
 				p->bitmap = p->img->img;
 			} else {
 				p->img = pPage->img->Clone();
+				if (!p->img) {
+					pDisplayCreate->nErrNumber = pPage->img->nErrNumber;
+					FREE(p);
+					return FALSE;
+				}
 				p->bitmap = p->img->img;
 			}
 
