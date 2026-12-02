@@ -1,0 +1,12 @@
+LIBRARY
+EXPORTS
+    pvdInit2
+    pvdExit2
+    pvdPluginInfo2
+    pvdGetFormats2
+    pvdFileOpen2
+    pvdPageInfo2
+    pvdPageDecode2
+    pvdPageFree2
+    pvdFileClose2
+    pvdTranslateError2

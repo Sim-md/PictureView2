@@ -55,6 +55,8 @@ RECT GetDisplayRect();
 
 bool gbDblClkFullScreen = false;
 
+static bool pagesAsImages = false;
+
 bool gbGotoPageNo = false;
 UINT gnGotoPageNo = 0;
 
@@ -189,9 +191,9 @@ BOOL ExecuteInMainThread(DWORD nCmd, BOOL bRestoreCursor, BOOL bChangeParent)
 				lbBreak = true; break;
 			}
 
-			__try {
+			TRY {
 				DefWindowProc(lpMsg.hwnd, lpMsg.message, lpMsg.wParam, lpMsg.lParam);
-			}__except(EXCEPTION_EXECUTE_HANDLER){
+			}CATCH{
 				CFunctionLogger::FunctionLogger(L"!!! Exception in ExecuteInMainThread.DefWindowProc(%i)",lpMsg.message);
 			}
 			
@@ -767,44 +769,33 @@ LRESULT OnGotoPageAddNumber(UINT nAddNo)
 
 	return 1;
 }
-LRESULT OnNextPage(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
+static bool IsPageJump(LPARAM keyFlags)
 {
-	// Анимированный GIF. Отключить таймер
-	if (g_Plugin.Image[0]->Animation == 1)
+	return (keyFlags & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)) &&
+		(keyFlags & SHIFT_PRESSED) && !(keyFlags & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED));
+}
+
+static void OnNextPage(WPARAM direction, LPARAM keyFlags)
+{
+	auto image = g_Plugin.Image[0];
+	if (image->Animation == 1)
 	{
-		g_Plugin.Image[0]->Animation = 2;
+		image->Animation = 2;
 		KillTimer(g_Plugin.hWnd, TIMER_ANIMATION);
 		g_Plugin.FlagsDisplay |= FD_TITLE_REPAINT;
 	}
-	
-	if (wParam & 0x80000000)
-	{
-		if (g_Plugin.Image[0]->nPages > (g_Plugin.Image[0]->nPage + 1))
-			OnGotoPage(g_Plugin.Image[0]->nPage + 1, TRUE);
-		//if (g_Plugin.Image[0]->Decoder && g_Plugin.Image[0]->nPages > 1 && g_Plugin.Image[0]->nPages > (g_Plugin.Image[0]->nPage + 1))
-		//{
-		//	g_Plugin.Image[0]->nPage++;
-		//	g_Plugin.Image[0]->Decoder->Decode(g_Plugin.Image[0], &g_Plugin.Image[0]->pDraw, true, g_Plugin.Image[0]->InfoPage);
-		//	// При листании на следующую страницу - сбросить прокрутку
-		//	if (!g_Plugin.Image[0]->Animation)
-		//		g_Plugin.ViewCenter.x = g_Plugin.ViewCenter.y = 0x7FFFFFFF;
-		//	g_Plugin.FlagsDisplay |= FD_TITLE_REPAINT;
-		//	InvalidateRect(hWnd, NULL, FALSE);
-		//}
-	}
-	else
-	{
-		if (g_Plugin.Image[0]->nPage)
-			OnGotoPage(g_Plugin.Image[0]->nPage - 1, FALSE);
-		//if (g_Plugin.Image[0]->Decoder && g_Plugin.Image[0]->nPages > 1 && g_Plugin.Image[0]->nPage)
-		//{
-		//	g_Plugin.Image[0]->nPage--;
-		//	g_Plugin.Image[0]->Decoder->Decode(g_Plugin.Image[0], &g_Plugin.Image[0]->pDraw, true, g_Plugin.Image[0]->InfoPage);
-		//	g_Plugin.FlagsDisplay |= FD_TITLE_REPAINT;
-		//	InvalidateRect(hWnd, NULL, FALSE);
-		//}
-	}
-	return TRUE;
+	if (image->nPages <= 1)
+		return;
+
+	const UINT step = IsPageJump(keyFlags) ? 20 : 1;
+	const UINT last = image->nPages - 1;
+	const UINT page = image->nPage < last ? image->nPage : last;
+	const bool forward = (direction & 0x80000000) != 0;
+	const UINT next = forward
+		? (last - page < step ? last : page + step)
+		: (page < step ? 0 : page - step);
+	if (next != page)
+		OnGotoPage(next, forward);
 }
 
 LRESULT OnScroll(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
@@ -1696,7 +1687,7 @@ BOOL IsScrollingPages(LPARAM lParam)
 		if ((GetKeyState(g_Plugin.nAutoPagingVK) & 1) == 1)
 			bScrollPages = !bScrollPages;
 	}
-	return bScrollPages;
+	return bScrollPages || (pagesAsImages && g_Plugin.Image[0]->nPages > 1);
 }
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
@@ -1776,7 +1767,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 				KeyFlags |= SHIFT_PRESSED;
 
 			// При масштабировании посылаем (WM_APP + 2), чтобы с листанием не пересечься
-			if ((wParam & MK_LBUTTON) || (KeyFlags & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)))
+			if ((wParam & MK_LBUTTON) || ((KeyFlags & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)) && !IsPageJump(KeyFlags)))
 				PostMessage(g_Plugin.hWnd, DMSG_ZOOMBYMOUSE/*WM_APP + 2*/, wParam, KeyFlags);
 			else
 				PostMessage(g_Plugin.hWnd, DMSG_NEXTFILEPAGE/*WM_APP + 1*/, wParam, KeyFlags);
@@ -1836,6 +1827,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 	case DMSG_KEYBOARD:
 		switch (wParam)
 		{
+		case 'P':
+			if (!(lParam & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED | LEFT_CTRL_PRESSED |
+				RIGHT_CTRL_PRESSED | SHIFT_PRESSED)))
+				pagesAsImages = !pagesAsImages;
+			break;
 		case VK_F4:
 			if (!(lParam & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)))
 				break;
@@ -1844,6 +1840,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 		case VK_RETURN:
 		case VK_F3:
 		case VK_F10:
+			if (wParam == VK_RETURN && (lParam & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)))
+			{
+				OnFullScreen(hWnd, messg, wParam, lParam);
+				break;
+			}
 			// Если вводили номер страницы для прыжка
 			if (wParam == VK_RETURN && gbGotoPageNo) {
 				gbGotoPageNo = false;
@@ -1919,7 +1920,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 		case VK_OEM_6: //']':
 			if (wParam == VK_SPACE && g_Plugin.bMarkBySpace) {
 				BOOL bScrollPages = IsScrollingPages(lParam);
-				if (!bScrollPages)
+				if (!bScrollPages && !IsPageJump(lParam))
 					OnMark(TRUE/*abNewSelected*/);
 			}
 				
@@ -1962,6 +1963,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 		case VK_END:
 		case VK_NUMPAD1:
 		case 'E':
+		case 'T':
 			{
 				BOOL bScrollPages = IsScrollingPages(lParam);
 				if (bScrollPages) {
@@ -2001,22 +2003,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 		#endif
 		}
 		break;
-	case DMSG_NEXTFILEPAGE /*WM_APP + 1*/:
-		{
-			// По умолчанию PgUp/PgDn листают файлы, а при зажатом Ctrl - страницы
-			BOOL bScrollPages = IsScrollingPages(lParam);
-			//	0 != (lParam & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED)); // | LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED));
-			//// Но g_Plugin.nAutoPagingVK (ScrollLock) действие инвертирует
-			//if (g_Plugin.bAutoPaging) {
-			//	if ((GetKeyState(g_Plugin.nAutoPagingVK) & 1) == 1)
-			//		bScrollPages = !bScrollPages;
-			//}
-
-			if (bScrollPages)
-				OnNextPage(hWnd, messg, wParam, lParam);
-			else
-				OnNextFile(hWnd, messg, wParam, lParam);
-		}
+	case DMSG_NEXTFILEPAGE:
+		if (IsPageJump(lParam) || IsScrollingPages(lParam))
+			OnNextPage(wParam, lParam);
+		else
+			OnNextFile(hWnd, messg, wParam, lParam);
 		break;
 	case DMSG_ZOOMBYMOUSE /*WM_APP + 2*/:
 		// Масштабирование колесом мышки
@@ -2087,7 +2078,7 @@ UINT ProcessConsoleInputs()
 					WPARAM wParam = ir.Event.MouseEvent.dwButtonState;
 					LPARAM lParam = ir.Event.MouseEvent.dwControlKeyState | ir.Event.MouseEvent.dwEventFlags << 12;
 					// При масштабировании посылаем (WM_APP + 2), чтобы с листанием не пересечься
-					if ((wParam & FROM_LEFT_1ST_BUTTON_PRESSED) || (lParam & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)))
+					if ((wParam & FROM_LEFT_1ST_BUTTON_PRESSED) || ((lParam & (LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)) && !IsPageJump(lParam)))
 						PostMessage(g_Plugin.hWnd, DMSG_ZOOMBYMOUSE/*WM_APP + 2*/, wParam, lParam);
 					else
 						PostMessage(g_Plugin.hWnd, DMSG_NEXTFILEPAGE/*WM_APP + 1*/, wParam, lParam);
@@ -2153,6 +2144,7 @@ UINT ProcessConsoleInputs()
 
 DWORD WINAPI DisplayThreadProcSEH(void *pParameter)
 {
+	pagesAsImages = false;
 	if (!(g_Plugin.FlagsWork & FW_QUICK_VIEW))
 		ExecuteInMainThread(FW_TITLEREPAINTD,FALSE,FALSE);
 		//TitleRepaint(true);
@@ -2490,9 +2482,9 @@ DWORD WINAPI DisplayThreadProc(void *pParameter)
 {
 	DWORD nRc = 0;
 
-	__try {
+	TRY {
 		nRc = DisplayThreadProcSEH(pParameter);
-	}__except( EXCEPTION_EXECUTE_HANDLER ){
+	}CATCH{
 		nRc = (DWORD)-1;
 	}
 

@@ -283,8 +283,13 @@ void* __cdecl GetOriginalAddress(void* OurFunction, void* DefaultFunction, BOOL 
 #pragma message ("Compiling USING exception handler")
 #endif
 
+#if defined(__clang__) && defined(__MINGW32__) && defined(__i386__)
+#define SAFETRY   try
+#define SAFECATCH catch(...)
+#else
 #define SAFETRY   __try
 #define SAFECATCH __except(EXCEPTION_EXECUTE_HANDLER)
+#endif
 #define _ASSERTEX _ASSERTE
 #define LDR_IS_DATAFILE(hm)      ((((ULONG_PTR)(hm)) & (ULONG_PTR)1) == (ULONG_PTR)1)
 #define LDR_IS_IMAGEMAPPING(hm)  ((((ULONG_PTR)(hm)) & (ULONG_PTR)2) == (ULONG_PTR)2)

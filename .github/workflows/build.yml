@@ -1,0 +1,121 @@
+name: Build PictureView 2
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86, target: i686 }
+          - { arch: x64, target: x86_64 }
+          - { arch: arm64, target: aarch64 }
+    env:
+      ARCH: ${{ matrix.arch }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up LLVM-MinGW
+        run: |
+          archive=llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64.tar.xz
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "a6e2251b0e80035795726afe6b8f5be7c095826ff28434188ce18c4b82f0802b  $RUNNER_TEMP/$archive" | sha256sum --check
+          mkdir "$RUNNER_TEMP/llvm-mingw"
+          tar -xJf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/llvm-mingw" --strip-components=1
+          echo "$RUNNER_TEMP/llvm-mingw/bin" >> "$GITHUB_PATH"
+      - name: Build and package
+        run: |
+          export PICTUREVIEW_CODEC_SOURCES="$RUNNER_TEMP/codecs" BUILD_DIR="$RUNNER_TEMP/pictureview"
+          sh ci/fetch-codecs.sh "$PICTUREVIEW_CODEC_SOURCES"
+          sh PicView/build.sh "$ARCH"
+          python3 ci/verify-package.py "$ARCH" "$BUILD_DIR/PictureView2"
+          cp PicView/ARM64-BUILD.md PicView/PICTUREVIEW3-COMPATIBILITY.md ci/codec-sources.txt "$BUILD_DIR/PictureView2/"
+          printf '%s\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" > "$BUILD_DIR/PictureView2/SOURCE-COMMIT.txt"
+          mkdir "$RUNNER_TEMP/dist"
+          "$TARGET-w64-mingw32-clang++" -static -municode -std=c++17 -fms-extensions \
+            -Wno-pragma-pack -Wno-microsoft-enum-forward-reference ci/smoke.cpp PicView/Base64Image.cpp \
+            -o "$RUNNER_TEMP/dist/smoke.exe" -lole32 -luuid
+          version=$(cat PicView/VERSION)
+          (cd "$BUILD_DIR" && zip -q -r "$RUNNER_TEMP/dist/PictureView2-$version-$ARCH.zip" PictureView2)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: PictureView2-${{ matrix.arch }}
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+
+  runtime:
+    name: Test Windows ${{ matrix.arch }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86, runner: windows-2022, wrapper: Far3Wrap.dll }
+          - { arch: x64, runner: windows-2022, wrapper: Far3Wrap64.dll }
+          - { arch: arm64, runner: windows-11-arm, wrapper: Far3Wrap64.dll }
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: PictureView2-${{ matrix.arch }}
+          path: bundle
+      - name: Load the plugin and decoders
+        shell: pwsh
+        env:
+          WRAPPER: ${{ matrix.wrapper }}
+        run: |
+          $archive = @(Get-ChildItem -LiteralPath bundle -Filter '*.zip' -File)
+          if ($archive.Count -ne 1) { throw 'Expected a single package ZIP.' }
+          Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath image
+          & ./bundle/smoke.exe ./image/PictureView2 $env:WRAPPER
+          if ($LASTEXITCODE) { throw "Runtime checks failed ($LASTEXITCODE)." }
+
+  release:
+    name: Publish a new version
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: runtime
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: pictureview2-release
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: PictureView2-*
+          path: bundles
+      - name: Publish three verified ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat PicView/VERSION)
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag is already published"
+            exit 0
+          fi
+          mkdir dist
+          for arch in arm64 x86 x64; do
+            cp "bundles/PictureView2-$arch/PictureView2-$version-$arch.zip" dist/
+          done
+          cd dist
+          sha256sum ./*.zip > SHA256SUMS.txt
+          gh release create "$tag" ./*.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "PictureView 2 $version" --latest \
+            --notes "PictureView 2 for Far Manager on Windows ARM64, x86 and x64. Includes the full decoder set and Base64 and image data URL support. See the repository README for installation and upgrade instructions."

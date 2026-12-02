@@ -320,6 +320,10 @@ bool PVDManager::CreateVersion2(ModuleData* plug, bool lbForceWriteReg)
 
 bool PVDManager::IsSupportedExtension(const wchar_t *pFileName)
 {
+#ifdef PICTUREVIEW_BASE64
+	if (Base64Image::IsWrappedExtension(GetExtension(pFileName)))
+		return !Decoders.empty();
+#endif
 	ModuleData* p = NULL;
 	UINT nCount = (UINT)Decoders.size();
 
@@ -567,7 +571,8 @@ void PVDManager::AddLogString(const wchar_t* asModule, const wchar_t* asMessage)
 	}
 }
 
-bool PVDManager::OpenWith(ModuleData *pData, const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage)
+bool PVDManager::OpenWith(ModuleData *pData, const wchar_t *decoderPath, const wchar_t *pFileName,
+	i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage)
 {
 	if (!pData->pPlugin) {
 		_ASSERTE(pData->pPlugin);
@@ -609,7 +614,7 @@ bool PVDManager::OpenWith(ModuleData *pData, const wchar_t *pFileName, i64 lFile
 		_ASSERTE(!mb_ImageOpened && !mp_ImageContext);
 	}
 
-	if (pData->pPlugin->FileOpen2(pFileName, lFileSize, pBuffer, lBuffer, &InfoImage))
+	if (pData->pPlugin->FileOpen2(decoderPath, lFileSize, pBuffer, lBuffer, &InfoImage))
 	{
 		MCHKHEAP;
 		
@@ -700,7 +705,11 @@ void PVDManager::ResetProcessed()
 	MCHKHEAP;
 }
 
-bool PVDManager::Open(const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage)
+bool PVDManager::Open(const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage
+#ifdef PICTUREVIEW_BASE64
+	, const std::shared_ptr<Base64Image>& wrapped
+#endif
+)
 {
 	if (Decoders.empty())
 		return false;
@@ -747,7 +756,18 @@ bool PVDManager::Open(const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer
 
 
 
-	const wchar_t *pExt = GetExtension(pFileName);
+	const wchar_t* decoderPath = pFileName;
+	bool probeAll = (g_Plugin.FlagsWork & FW_FORCE_DECODE) != 0;
+#ifdef PICTUREVIEW_BASE64
+	if (wrapped) {
+		decoderPath = wrapped->Path();
+		pBuffer = wrapped->Bytes().data();
+		lBuffer = static_cast<uint>(wrapped->Bytes().size());
+		lFileSize = lBuffer;
+		probeAll = true;
+	}
+#endif
+	const wchar_t *pExt = GetExtension(decoderPath);
 	//	wcsrchr(pFileName, L'\\');
 	//if (!pExt) pExt = pFileName;
 	//if (pExt = wcsrchr(pFileName, '.'))
@@ -770,7 +790,7 @@ bool PVDManager::Open(const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer
 	// 4. 0 .. Count-1, но и на неактивные расширения внимания уже не обращаем
 	for (s = 1; !result && s <= 4; s++)
 	{
-		if (s >= 4 && !(g_Plugin.FlagsWork & FW_FORCE_DECODE))
+		if (s >= 4 && !probeAll)
 			break; // "Усиленный подбор" без учета поддерживаемых расширений ТОЛЬКО на первом файле серии
 
 		if (!nNextDecoder) // обычный режим. по возможности используем текущий декодер
@@ -821,7 +841,10 @@ bool PVDManager::Open(const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer
 				if (i < mn_ProcessedSize)
 					mb_Processed[i] = true; // чтобы повторно не обрабатывать
 				TRY{
-					if (OpenWith(p, pFileName, lFileSize, pBuffer, lBuffer, InfoPage)) {
+					if (OpenWith(p, decoderPath, pFileName, lFileSize, pBuffer, lBuffer, InfoPage)) {
+#ifdef PICTUREVIEW_BASE64
+						wrappedImage = wrapped;
+#endif
 						result = true;
 						mp_Data = p; mi_SubDecoder = i;
 					}
@@ -864,6 +887,9 @@ void PVDManager::Close(void)
 		mp_ImageContext = NULL; // чтобы не повадно было
 		mb_ImageOpened = false;
 	}
+#ifdef PICTUREVIEW_BASE64
+	wrappedImage.reset();
+#endif
 	//ResetProcessed(); -- низя. иначе циклится при ошибках вывода например
 	//iSubDecoder = 0; // а вот это нужно. По F5 нужно повторно запустить определение декодера
 }

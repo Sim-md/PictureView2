@@ -7,6 +7,20 @@
 #include "../PVD2Helper.h"
 #include "../BltHelper.h"
 #include "../MStream.h"
+#ifdef PICTUREVIEW_OPENGL
+#include <atomic>
+#include <new>
+#include "OpenGLView.h"
+#endif
+
+// LLVM-MinGW on i686 cannot emit the native __try exception table.
+#if defined(__clang__) && defined(__MINGW32__) && defined(__i386__)
+#define PVD_TRY try
+#define PVD_CATCH catch(...)
+#else
+#define PVD_TRY __try
+#define PVD_CATCH __except(EXCEPTION_EXECUTE_HANDLER)
+#endif
 
 typedef __int32 i32;
 typedef __int64 i64;
@@ -149,6 +163,10 @@ struct GDIPlusDecoder
 	const wchar_t* pszPluginKey;
 	BOOL bAsDisplay;
 	BOOL bCancelled;
+#ifdef PICTUREVIEW_OPENGL
+	bool bUseOpenGL;
+	OpenGLView* openGL;
+#endif
 
 	typedef Gdiplus::Status (WINAPI *GdiplusStartup_t)(OUT ULONG_PTR *token, const Gdiplus::GdiplusStartupInput *input, OUT Gdiplus::GdiplusStartupOutput *output);
 	typedef VOID (WINAPI *GdiplusShutdown_t)(ULONG_PTR token);
@@ -231,6 +249,10 @@ struct GDIPlusDecoder
 		bDefault = true;
 		set.GetParam(L"RotateOnExif", L"bool;Rotate on EXIF",
 			REG_BINARY, &bDefault, &bRotateOnExif, sizeof(bRotateOnExif));
+#ifdef PICTUREVIEW_OPENGL
+		set.GetParam(L"UseOpenGL", L"bool;Use OpenGL for image display",
+			REG_BINARY, &bDefault, &bUseOpenGL, sizeof(bUseOpenGL));
+#endif
 		
 		bDefault = false;
 		set.GetParam(L"UseICM", L"bool;Use ICM when possible",
@@ -311,7 +333,7 @@ struct GDIPlusDecoder
 				&& GdipCreateBitmapFromScan0 && GdipFillRectangleI && GdipCreateSolidFill && GdipDeleteBrush
 				&& GdipSetImagePalette)
 			{
-				__try{
+				PVD_TRY{
 					Gdiplus::GdiplusStartupInput gdiplusStartupInput;
 					Gdiplus::Status lRc = GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, NULL);
 					result = (lRc == Gdiplus::Ok);
@@ -322,7 +344,7 @@ struct GDIPlusDecoder
 					} else {
 						bTokenInitialized = true;
 					}
-				}__except( EXCEPTION_EXECUTE_HANDLER ){
+				}PVD_CATCH{
 					if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in GdiplusStartup", 2);
 					nErrNumber = PGE_EXCEPTION;
 				}
@@ -339,12 +361,12 @@ struct GDIPlusDecoder
 
 	void Close()
 	{
-		__try{
+		PVD_TRY{
 			if (bTokenInitialized) {
 				GdiplusShutdown(gdiplusToken);
 				bTokenInitialized = false;
 			}
-		} __except( EXCEPTION_EXECUTE_HANDLER ) {
+		} PVD_CATCH {
 			if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in GdiplusShutdown", 2);
 			nErrNumber = PGE_EXCEPTION;
 		}
@@ -441,7 +463,7 @@ struct GDIPlusImage
 	{
 		Gdiplus::Status lRc = Gdiplus::Ok;
 		Gdiplus::GpBitmap *img = NULL;
-		__try {
+		PVD_TRY {
 			if (gdi->bUseICM) {
 				if (gdi->GdipCreateBitmapFromStreamICM)
 					lRc = gdi->GdipCreateBitmapFromStreamICM(strm, &img);
@@ -457,7 +479,7 @@ struct GDIPlusImage
 				nLastError = GetLastError();
 				nErrNumber = PGE_ERROR_BASE + (DWORD)lRc;
 			}
-		} __except( EXCEPTION_EXECUTE_HANDLER ) {
+		} PVD_CATCH {
 			if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in GdipCreateBitmapFromStream", 2);
 			nErrNumber = PGE_EXCEPTION;
 		}
@@ -467,7 +489,7 @@ struct GDIPlusImage
 	{
 		Gdiplus::Status lRc = Gdiplus::Ok;
 		Gdiplus::GpBitmap *img = NULL;
-		__try {
+		PVD_TRY {
 			if (gdi->bUseICM) {
 				if (gdi->GdipCreateBitmapFromFileICM)
 					lRc = gdi->GdipCreateBitmapFromFileICM(pFileName, &img);
@@ -481,7 +503,7 @@ struct GDIPlusImage
 				nLastError = GetLastError();
 				nErrNumber = PGE_ERROR_BASE + (DWORD)lRc;
 			}
-		} __except( EXCEPTION_EXECUTE_HANDLER ) {
+		} PVD_CATCH {
 			if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in GdipCreateBitmapFromFile", 2);
 			nErrNumber = PGE_EXCEPTION;
 		}
@@ -645,7 +667,7 @@ struct GDIPlusImage
 
 		bool result = false;
 		Gdiplus::Status lRc;
-		__try{
+		PVD_TRY{
 			if ((lRc = gdi->GdipImageGetFrameCount(img, &FrameDimensionTime, &pf)))
 				lRc = gdi->GdipImageSelectActiveFrame(img, &FrameDimensionPage, iPage);
 			else
@@ -690,7 +712,7 @@ struct GDIPlusImage
 
 			nActivePage = iPage;
 			result = true;
-		} __except( EXCEPTION_EXECUTE_HANDLER ) {
+		} PVD_CATCH {
 			if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in GdipImageGetFrameCount...", 2);
 			nErrNumber = PGE_EXCEPTION;
 		}
@@ -705,7 +727,7 @@ struct GDIPlusImage
 			return;
 
 		Gdiplus::Status lRc;
-		__try{
+		PVD_TRY{
 			if (pFrameTimesProp) {
 				//delete[] (u8*)pFrameTimesProp;
 				FREE(pFrameTimesProp);
@@ -719,14 +741,14 @@ struct GDIPlusImage
 				delete strm;
 				strm = NULL;
 			}
-		} __except( EXCEPTION_EXECUTE_HANDLER ) {
+		} PVD_CATCH {
 			if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in GdipDisposeImage", 2);
 			nErrNumber = PGE_EXCEPTION;
 		}
 
-		__try {
+		PVD_TRY {
 			FREE(this);
-		} __except( EXCEPTION_EXECUTE_HANDLER ) {
+		} PVD_CATCH {
 			if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in FREE(this)", 2);
 			nErrNumber = PGE_EXCEPTION;
 		}
@@ -735,7 +757,7 @@ struct GDIPlusImage
 	{
 		bool result = false;
 		
-		__try{
+		PVD_TRY{
 			Gdiplus::Status lRc;
 			Gdiplus::GpRect rect(0, 0, lWidth, lHeight);
 
@@ -851,7 +873,7 @@ struct GDIPlusImage
 					pDecodeInfo->lParam = (LPARAM)pPage;
 				}
 			}
-		} __except( EXCEPTION_EXECUTE_HANDLER ) {
+		} PVD_CATCH {
 			if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in GetPageBits", 2);
 			nErrNumber = PGE_EXCEPTION;
 		}
@@ -861,7 +883,7 @@ struct GDIPlusImage
 	void FreePageBits(pvdInfoDecode2 *pDecodeInfo)
 	{
 		if (!pDecodeInfo || !pDecodeInfo->lParam) return;
-		__try{
+		PVD_TRY{
 			GDIPlusPage *pPage = (GDIPlusPage*)pDecodeInfo->lParam;
 			if (pPage->bBitmapData)
 				gdi->GdipBitmapUnlockBits(img, &(pPage->bmd));
@@ -870,7 +892,7 @@ struct GDIPlusImage
 
 			if (pDecodeInfo->pPalette)
 				FREE(pDecodeInfo->pPalette);
-		} __except( EXCEPTION_EXECUTE_HANDLER ) {
+		} PVD_CATCH {
 			if (ip.MessageLog) ip.MessageLog(ip.pCallbackContext, L"Exception in FreePageBits", 2);
 			nErrNumber = PGE_EXCEPTION;
 		}
@@ -923,6 +945,9 @@ void __stdcall pvdExit2(void *pContext)
 		GDIPlusDecoder *pDecoder = (GDIPlusDecoder*)pContext;
 		pDecoder->Close();
 
+#ifdef PICTUREVIEW_OPENGL
+		delete pDecoder->openGL;
+#endif
 		FREE(pContext);
 	}
 }
@@ -1055,6 +1080,11 @@ BOOL __stdcall pvdDisplayInit2(void *pContext, pvdInfoDisplayInit2* pDisplayInit
 
 BOOL __stdcall pvdDisplayAttach2(void *pContext, pvdInfoDisplayAttach2* pDisplayAttach)
 {
+#ifdef PICTUREVIEW_OPENGL
+	auto decoder = static_cast<GDIPlusDecoder*>(pContext);
+	if (decoder && decoder->openGL && !pDisplayAttach->bAttach)
+		decoder->openGL->Hide();
+#endif
 #ifdef _DEBUG
 	wchar_t szDbg[128];
 	if (pDisplayAttach->bAttach)
@@ -1077,6 +1107,9 @@ typedef struct tag_GdiDrawBitmap
 	LPBYTE pData;
 	DWORD nLastZoom;
 	BOOL  b100decoded;
+#ifdef PICTUREVIEW_OPENGL
+	uint64_t displayId;
+#endif
 	Gdiplus::ColorPalette pal;
 	DWORD pal_entries[255];
 } GdiDrawBitmap;
@@ -1354,6 +1387,38 @@ BOOL __stdcall pvdDisplayPaint2(void *pContext, void* pDisplayContext, pvdInfoDi
 	GdiDrawContext *p = (GdiDrawContext*)pDisplayPaint->pDrawContext;
 	GdiDrawBitmap* pb = (GdiDrawBitmap*)pDisplayContext;
 
+#ifdef PICTUREVIEW_OPENGL
+	if (gdi->openGL && pDisplayPaint->pDrawContext == gdi->openGL) {
+		if (pDisplayPaint->Operation == PVD_IDP_COMMIT)
+			pDisplayPaint->pDrawContext = nullptr;
+		return TRUE;
+	}
+	if (pDisplayPaint->Operation == PVD_IDP_BEGIN) {
+		if (gdi->bUseOpenGL && pb && pb->bitmap) {
+			if (!gdi->openGL)
+				gdi->openGL = new (std::nothrow) OpenGLView;
+			if (gdi->openGL) {
+				static std::atomic<uint64_t> nextId{0};
+				if (!pb->displayId)
+					pb->displayId = ++nextId;
+				UINT width = 0, height = 0;
+				if (gdi->GdipGetImageWidth(pb->bitmap, &width) == Gdiplus::Ok &&
+					gdi->GdipGetImageHeight(pb->bitmap, &height) == Gdiplus::Ok) {
+					const OpenGLView::Frame frame{pb->bitmap, width, height, pb->displayId,
+						pDisplayPaint->ImageRect, pDisplayPaint->nBackColor};
+					if (gdi->openGL->Paint(ghModule, pDisplayPaint->hWnd, frame,
+						gdi->GdipBitmapLockBits, gdi->GdipBitmapUnlockBits)) {
+						pDisplayPaint->pDrawContext = gdi->openGL;
+						return TRUE;
+					}
+				}
+			}
+		}
+		if (gdi->openGL)
+			gdi->openGL->Hide();
+	}
+#endif
+
 	#ifdef _DEBUG
 	wchar_t szDbg[512];
 	#endif
@@ -1568,6 +1633,10 @@ void __stdcall pvdDisplayClose2(void *pContext, void* pDisplayContext)
 void __stdcall pvdDisplayExit2(void *pContext)
 {
 	GDIPlusDecoder *pDecoder = (GDIPlusDecoder*)pContext;
+#ifdef PICTUREVIEW_OPENGL
+	if (pDecoder && pDecoder->openGL)
+		pDecoder->openGL->Close();
+#endif
 	if (pDecoder)
 		pDecoder->bAsDisplay = FALSE;
 	#ifdef _DEBUG

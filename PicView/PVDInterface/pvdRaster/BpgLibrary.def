@@ -1,0 +1,8 @@
+LIBRARY PictureViewBpg
+EXPORTS
+    bpg_decoder_open
+    bpg_decoder_close
+    bpg_decoder_decode
+    bpg_decoder_start
+    bpg_decoder_get_line
+    bpg_decoder_get_info_from_buf

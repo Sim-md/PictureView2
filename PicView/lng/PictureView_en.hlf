@@ -39,13 +39,16 @@ $^#PictureView 2.0 (ConEmu mod25 ##1017)#
                 #Ctrl# plus #Space/Backspace, PageDown/PageUp, «N»/«B», «[»/«]»#
                                                       #Ctrlt# plus #Mouse Wheel#
 
-  First/Last picture                                       #Home/End, «R»/«E»#
+  Toggle page navigation in multipage images                             #P#
+  Jump 20 pages                                #Alt+Shift+PageDown/PageUp#
+
+  First/Last picture                                       #Home/End, «R»/«T»#
 
   Jump to page with number                                   #Numbers + Enter#
 
   Reopen file with Next/Previous decoder               #Alt# + #PageDown/PageUp#
 
-  Switch normal/fullscreen viewing                             #Numpad 5, «F»#
+  Switch normal/fullscreen viewing                             #Numpad 5, «F», Alt+Enter#
                                                 #Left Mouse Button Doublelick#
 
   Scrolling                                            #Left, Right, Up, Down#

@@ -35,6 +35,9 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "PVDDecoderBase.h"
 #include "PVDDecoder1.h"
 #include "PVDDecoder2.h"
+#ifdef PICTUREVIEW_BASE64
+#include "Base64Image.h"
+#endif
 
 
 #define PVD_IP_SUPPORTEDTYPES (PVD_IP_DECODE|PVD_IP_DISPLAY)
@@ -78,8 +81,11 @@ public:
 	
 	const wchar_t* GetName();
 
-	bool Open(const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage);
-	bool OpenWith(ModuleData *pData, const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage);
+	bool Open(const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage
+#ifdef PICTUREVIEW_BASE64
+		, const std::shared_ptr<Base64Image>& wrapped
+#endif
+	);
 	void Close(void);
 	bool Decode(ImageInfo *Image, LPVOID* ppDrawContext, bool abResetTick, pvdInfoPage2 &InfoPage);
 
@@ -96,4 +102,11 @@ public:
 	ModuleData* mp_Data;
 
 	void ResetProcessed();
+
+private:
+	bool OpenWith(ModuleData *pData, const wchar_t *decoderPath, const wchar_t *sourcePath,
+		i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage);
+#ifdef PICTUREVIEW_BASE64
+	std::shared_ptr<Base64Image> wrappedImage;
+#endif
 };

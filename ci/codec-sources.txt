@@ -1,0 +1,6 @@
+charls https://github.com/team-charls/charls.git 14b654dff1efed4d04e278ff3e99f0a486cf20cc
+webp https://github.com/webmproject/libwebp.git 4fa21912338357f89e4fd51cf2368325b59e9bd9
+flif https://github.com/FLIF-hub/FLIF.git 0074d6fd095d27ce81346aa3fbe9bab59105053e
+bpg https://github.com/mirrorer/libbpg.git 0e2aadbe40fd8b962440caa51a52c558ccdbc791
+djvu https://github.com/DjVuLibre/djvulibre.git 5fb9bfc934cb153ff9babe34073d0683dcab5d9a
+packjpg https://github.com/packjpg/packJPG.git 584297f3d46ddf8d95f84405332330f49c2ad36d

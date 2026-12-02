@@ -172,10 +172,17 @@ bool ImageInfo::ImageOpen(const wchar_t *pFileName, const unsigned char *buf, in
 
 	//Decoder->mi_SubDecoder = *piSubDecoder;
 	
+#ifdef PICTUREVIEW_BASE64
+	const auto wrapped = Base64Image::Open(pFileName, buf, lBuf > 0 && lBuf == lFileSize ? lBuf : 0);
+#endif
 lReOpen2:
 	//pPVDDecoder->SetAllowedPriority(7);
 	memset(&InfoPage, 0, sizeof(InfoPage)); // !!! cbSize не заполнять
-	result = Decoder->Open(pFileName, lFileSize, buf, lBuf, InfoPage);
+	result = Decoder->Open(pFileName, lFileSize, buf, lBuf, InfoPage
+#ifdef PICTUREVIEW_BASE64
+		, wrapped
+#endif
+	);
 
 	//*piSubDecoder = Decoder->mi_SubDecoder;
 	if (!result)

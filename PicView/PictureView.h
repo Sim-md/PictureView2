@@ -98,8 +98,13 @@ typedef DWORD u32;
 //	//#define CATCH else
 //	#define CATCH catch(...)
 //#else
+#if defined(__clang__) && defined(__MINGW32__) && defined(__i386__)
+#define TRY try
+#define CATCH catch(...)
+#else
 #define TRY __try
-#define CATCH __except( EXCEPTION_EXECUTE_HANDLER )
+#define CATCH __except(EXCEPTION_EXECUTE_HANDLER)
+#endif
 //#endif
 
 

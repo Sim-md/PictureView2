@@ -1,0 +1,30 @@
+# PictureView 2 for Far Manager
+
+PictureView 2 displays images in Far Manager on Windows ARM64, x86 and x64.
+The full build includes support for WebP and FLIF animation, multipage TIFF
+and DjVu, JPEG-LS, BPG, packJPG and AviSynth EBMP. PictureView can also pass
+Base64 files and image data URLs to the installed decoders.
+
+- [Download the latest release](https://github.com/Sim-md/PictureView2/releases/latest)
+- [Build and test status](https://github.com/Sim-md/PictureView2/actions/workflows/build.yml)
+- [Build instructions](PicView/ARM64-BUILD.md)
+
+Copy the `PictureView2` folder from the ZIP for your Far architecture into
+Far Manager's `Plugins` folder and restart Far. Keep your existing
+`0PictureView.ini` when updating an installation. If you installed an
+earlier test build with a separate `Base64.pvd`, move that file out of
+the plugin directory. Base64 support is now in PictureView itself.
+
+In the Far command line, try `pic:photo.png`, `pic:photo.base64` or
+`pic:"C:\Downloads\photo.txt"`. For images inside Base64 files, the
+original filename stays in the viewer. Formats available through WIC
+depend on the codecs installed in Windows.
+
+This repository preserves the PictureView 2 and Far3Wrap history from
+[the FarPluginsArchive source archive](https://github.com/FarPluginsArchive/farplug-Maximus-archive).
+The plugin and wrapper licenses are in [PicView](PicView), and every
+full release includes the codec license notices. The codec source
+revisions are recorded in [ci/codec-sources.txt](ci/codec-sources.txt).
+
+GitHub Actions builds all three architectures and tests DLL loading on Windows.
+A new version in `PicView/VERSION` is published after all checks pass on `main`.

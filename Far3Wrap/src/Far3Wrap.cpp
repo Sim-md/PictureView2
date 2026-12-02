@@ -7191,6 +7191,31 @@ void* WrapPluginInfo::FarStdBSearch(const void *key, const void *base, size_t ne
 
 static FarStandardFunctions Far3CompatFunctions;
 
+static void WINAPI LegacyUpperBuffer(wchar_t* buffer, int length)
+{
+    Far3CompatFunctions.LUpperBuf(buffer, length);
+}
+
+static void WINAPI LegacyLowerBuffer(wchar_t* buffer, int length)
+{
+    Far3CompatFunctions.LLowerBuf(buffer, length);
+}
+
+static int WINAPI LegacyCompareBuffer(const wchar_t* first, const wchar_t* second, int length)
+{
+    return Far3CompatFunctions.LStrnicmp(first, second, length);
+}
+
+static wchar_t* WINAPI LegacyTruncateString(wchar_t* buffer, int length)
+{
+    return Far3CompatFunctions.TruncStr(buffer, length);
+}
+
+static wchar_t* WINAPI LegacyTruncatePath(wchar_t* buffer, int length)
+{
+    return Far3CompatFunctions.TruncPathStr(buffer, length);
+}
+
 void WrapPluginInfo::SetStartupInfoW3(const PluginStartupInfo *Info)
 {
 #ifdef _DEBUG
@@ -7290,18 +7315,18 @@ void WrapPluginInfo::SetStartupInfoW3(const PluginStartupInfo *Info)
 	FSF2.LIsAlphanum = FSF3.LIsAlphanum;
 	FSF2.LUpper = FSF3.LUpper;
 	FSF2.LLower = FSF3.LLower;
-	FSF2.LUpperBuf = [](wchar_t* buf, int len) { return Far3CompatFunctions.LUpperBuf(buf, len); };
-	FSF2.LLowerBuf = [](wchar_t* buf, int len) { return Far3CompatFunctions.LLowerBuf(buf, len); };
+	FSF2.LUpperBuf = LegacyUpperBuffer;
+	FSF2.LLowerBuf = LegacyLowerBuffer;
 	FSF2.LStrupr = FSF3.LStrupr;
 	FSF2.LStrlwr = FSF3.LStrlwr;
 	FSF2.LStricmp = FSF3.LStricmp;
-	FSF2.LStrnicmp = [](const wchar_t* a, const wchar_t* b, int len) { return Far3CompatFunctions.LStrnicmp(a, b, len); };
+	FSF2.LStrnicmp = LegacyCompareBuffer;
 	FSF2.Unquote = FSF3.Unquote;
 	FSF2.LTrim = FSF3.LTrim;
 	FSF2.RTrim = FSF3.RTrim;
 	FSF2.Trim = FSF3.Trim;
-	FSF2.TruncStr = [](wchar_t* buf, int len) { return Far3CompatFunctions.TruncStr(buf, len); };
-	FSF2.TruncPathStr = [](wchar_t* buf, int len) { return Far3CompatFunctions.TruncPathStr(buf, len); };
+	FSF2.TruncStr = LegacyTruncateString;
+	FSF2.TruncPathStr = LegacyTruncatePath;
 	FSF2.QuoteSpaceOnly = FSF3.QuoteSpaceOnly;
 	FSF2.PointToName = FSF3.PointToName;
 	FSF2.GetPathRoot = WrapPluginInfo::FarStdGetPathRootExp;
