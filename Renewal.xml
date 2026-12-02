@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<renewal>
+  <pd>
+    <mod guid="{76DE6BC9-93FA-4F16-AA36-E58DCEA4704F}" name="PictureView2">
+      <homepage>https://github.com/Sim-md/PictureView2</homepage>
+      <changelog>https://github.com/Sim-md/PictureView2/releases</changelog>
+      <dlpage>https://api.github.com/repos/Sim-md/PictureView2/releases/latest</dlpage>
+      <dlrgexARM64>"browser_download_url":\s*"(https://github\.com/Sim-md/PictureView2/releases/download/v[0-9.]+/PictureView2-(\d+)\.(\d+)\.(\d+)\.(\d+)-arm64\.zip)"</dlrgexARM64>
+      <dlrgex86>"browser_download_url":\s*"(https://github\.com/Sim-md/PictureView2/releases/download/v[0-9.]+/PictureView2-(\d+)\.(\d+)\.(\d+)\.(\d+)-x86\.zip)"</dlrgex86>
+      <dlrgex64>"browser_download_url":\s*"(https://github\.com/Sim-md/PictureView2/releases/download/v[0-9.]+/PictureView2-(\d+)\.(\d+)\.(\d+)\.(\d+)-x64\.zip)"</dlrgex64>
+      <restart_cause>Far3Wrap remains loaded until Far exits.</restart_cause>
+    </mod>
+  </pd>
+</renewal>

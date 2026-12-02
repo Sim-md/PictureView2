@@ -20,6 +20,12 @@ In the Far command line, try `pic:photo.png`, `pic:photo.base64` or
 original filename stays in the viewer. Formats available through WIC
 depend on the codecs installed in Windows.
 
+For Renewal, add the PictureView 2 entry from [Renewal.xml](Renewal.xml)
+to Renewal's `RenewalCustom.xml` under `<pd>`. Replace an existing entry
+with the same plugin GUID. Enable its custom update source in Renewal.
+Renewal selects the ZIP for the running Far architecture and restarts
+Far to replace the loaded wrapper.
+
 This repository preserves the PictureView 2 and Far3Wrap history from
 [the FarPluginsArchive source archive](https://github.com/FarPluginsArchive/farplug-Maximus-archive).
 The plugin and wrapper licenses are in [PicView](PicView), and every
