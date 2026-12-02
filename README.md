@@ -24,7 +24,9 @@ For Renewal, add the PictureView 2 entry from [Renewal.xml](Renewal.xml)
 to Renewal's `RenewalCustom.xml` under `<pd>`. Replace an existing entry
 with the same plugin GUID. Enable its custom update source in Renewal.
 Renewal selects the ZIP for the running Far architecture and restarts
-Far to replace the loaded wrapper.
+Far to replace the loaded wrapper. GitHub Actions updates the
+`renewal-feed` branch after publication, with one download link per
+architecture.
 
 This repository preserves the PictureView 2 and Far3Wrap history from
 [the FarPluginsArchive source archive](https://github.com/FarPluginsArchive/farplug-Maximus-archive).
