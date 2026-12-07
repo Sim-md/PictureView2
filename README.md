@@ -1,7 +1,7 @@
 # PictureView 2 for Far Manager
 
 PictureView 2 displays images in Far Manager on Windows ARM64, x86 and x64.
-The full build includes support for WebP and FLIF animation, multipage TIFF
+The full build includes SVG, WebP and FLIF animation, multipage TIFF
 and DjVu, JPEG-LS, BPG, packJPG and AviSynth EBMP. PictureView can also pass
 Base64 files and image data URLs to the installed decoders.
 
@@ -15,9 +15,11 @@ Far Manager's `Plugins` folder and restart Far. Keep your existing
 earlier test build with a separate `Base64.pvd`, move that file out of
 the plugin directory. Base64 support is now in PictureView itself.
 
-In the Far command line, try `pic:photo.png`, `pic:photo.base64` or
+In the Far command line, try `pic:logo.svg`, `pic:photo.base64` or
 `pic:"C:\Downloads\photo.txt"`. For images inside Base64 files, the
-original filename stays in the viewer. Formats available through WIC
+original filename stays in the viewer. Animated SVGs use the installed
+Microsoft WebView2 Runtime. The viewer shows a static SVG when that runtime
+is unavailable. Formats available through WIC
 depend on the codecs installed in Windows.
 
 For Renewal, add the PictureView 2 entry from [Renewal.xml](Renewal.xml)

@@ -80,6 +80,7 @@ public:
 	static void DisplayExit();
 	
 	const wchar_t* GetName();
+	const wchar_t* DecodedSourcePath() const;
 
 	bool Open(const wchar_t *pFileName, i64 lFileSize, const u8 *pBuffer, uint lBuffer, pvdInfoPage2 &InfoPage
 #ifdef PICTUREVIEW_BASE64

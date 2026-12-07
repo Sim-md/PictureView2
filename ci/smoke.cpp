@@ -5,6 +5,10 @@
 #include <cstring>
 #include <cwchar>
 #include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <type_traits>
 
 namespace {
 bool LoadAndCheck(const std::filesystem::path& path, const char* entry, bool initialize = true) {
@@ -34,6 +38,62 @@ bool CheckWrappedImage(const char* source, const wchar_t* expectedExt) {
     image.reset();
     return !std::filesystem::exists(temp);
 }
+
+bool CheckSvg(const std::filesystem::path& path) {
+    const std::unique_ptr<std::remove_pointer_t<HMODULE>, decltype(&FreeLibrary)> module(
+        LoadLibraryExW(path.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS),
+        FreeLibrary);
+    if (!module) return false;
+    const auto init = reinterpret_cast<decltype(&pvdInit2)>(GetProcAddress(module.get(), "pvdInit2"));
+    const auto exit = reinterpret_cast<decltype(&pvdExit2)>(GetProcAddress(module.get(), "pvdExit2"));
+    const auto open = reinterpret_cast<decltype(&pvdFileOpen2)>(GetProcAddress(module.get(), "pvdFileOpen2"));
+    const auto close = reinterpret_cast<decltype(&pvdFileClose2)>(GetProcAddress(module.get(), "pvdFileClose2"));
+    const auto decode = reinterpret_cast<decltype(&pvdPageDecode2)>(GetProcAddress(module.get(), "pvdPageDecode2"));
+    const auto freePage = reinterpret_cast<decltype(&pvdPageFree2)>(GetProcAddress(module.get(), "pvdPageFree2"));
+    if (!init || !exit || !open || !close || !decode || !freePage) return false;
+    pvdInitPlugin2 settings{};
+    settings.cbSize = sizeof(settings);
+    settings.nMaxVersion = PVD_UNICODE_INTERFACE_VERSION;
+    settings.hModule = module.get();
+    if (init(&settings) != PVD_UNICODE_INTERFACE_VERSION) return false;
+
+    const auto check = [&](const wchar_t* filename, std::string_view content, bool shouldDecode) {
+        pvdInfoImage2 image{};
+        image.cbSize = sizeof(image);
+        if (!open(settings.pContext, filename, content.size(),
+                  reinterpret_cast<const BYTE*>(content.data()), static_cast<UINT32>(content.size()), &image))
+            return !shouldDecode;
+        pvdInfoDecode2 frame{};
+        frame.cbSize = sizeof(frame);
+        const bool ok = shouldDecode && decode(settings.pContext, image.pImageContext, &frame, nullptr, nullptr)
+            && image.nPages == 1 && frame.lWidth == 4 && frame.lHeight == 2 && frame.lImagePitch == 16
+            && frame.ColorModel == PVD_CM_BGRA && (frame.Flags & PVD_IDF_ALPHA) && frame.pImage
+            && frame.pImage[3] == 0
+            && frame.pImage[4] == 0 && frame.pImage[5] == 0 && frame.pImage[6] >= 250
+            && frame.pImage[7] >= 125 && frame.pImage[7] <= 130
+            && frame.pImage[8] == 255 && frame.pImage[9] == 0 && frame.pImage[10] == 0 && frame.pImage[11] == 255;
+        if (frame.pImage) freePage(settings.pContext, image.pImageContext, &frame);
+        close(settings.pContext, image.pImageContext);
+        return ok;
+    };
+
+    constexpr auto svg = R"SVG(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><path d="M1 0h1v1H1z" fill="red" fill-opacity=".5"/><path d="M2 0h1v1H2z" fill="blue"/></svg>)SVG";
+    constexpr auto encoded = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0IDIiPjxwYXRoIGQ9Ik0xIDBoMXYxSDF6IiBmaWxsPSJyZWQiIGZpbGwtb3BhY2l0eT0iLjUiLz48cGF0aCBkPSJNMiAwaDF2MUgyeiIgZmlsbD0iYmx1ZSIvPjwvc3ZnPg==";
+    const auto wrapped = Base64Image::Open(L"image.txt", reinterpret_cast<const BYTE*>(encoded), std::strlen(encoded));
+    const std::string dataUrl = std::string("data:image/svg+xml;base64,") + encoded;
+    const auto url = Base64Image::Open(L"image.txt", reinterpret_cast<const BYTE*>(dataUrl.data()), dataUrl.size());
+    const auto checkWrapped = [&](const auto& source) {
+        return source && check(source->Path(), {reinterpret_cast<const char*>(source->Bytes().data()),
+                                                source->Bytes().size()}, true);
+    };
+    const bool ok = check(L"image.svg", svg, true)
+        && check(L"image.bin", std::string("\xef\xbb\xbf<?xml version=\"1.0\"?><!-- sample -->\n") + svg, true)
+        && checkWrapped(wrapped) && checkWrapped(url)
+        && check(L"empty.svg", "<svg", false)
+        && check(L"too-large.svg", R"(<svg width="40000" height="40000"/>)", false);
+    exit(settings.pContext);
+    return ok;
+}
 }
 
 int wmain(int argc, wchar_t** argv) {
@@ -53,6 +113,10 @@ int wmain(int argc, wchar_t** argv) {
         std::fputs("Base64 unpacking or temporary-file cleanup failed\n", stderr);
         return 4;
     }
-    std::puts("PictureView, Far3Wrap, ten decoders and Base64 unpacking verified");
+    if (!CheckSvg(package / L"SVG.pvd")) {
+        std::fputs("SVG decoding failed\n", stderr);
+        return 5;
+    }
+    std::puts("PictureView, Far3Wrap, eleven decoders and Base64 unpacking verified");
     return 0;
 }

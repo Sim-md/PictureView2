@@ -53,6 +53,7 @@ outside the dependency directory.
 | `bpg` | https://github.com/mirrorer/libbpg | `0e2aadbe40fd8b962440caa51a52c558ccdbc791` |
 | `djvu` | https://github.com/DjVuLibre/djvulibre | `5fb9bfc934cb153ff9babe34073d0683dcab5d9a` |
 | `packjpg` | https://github.com/packjpg/packJPG | `584297f3d46ddf8d95f84405332330f49c2ad36d` |
+| `lunasvg` | https://github.com/sammycage/lunasvg | `92b9cea376948512693f83b1cd6ff09bf90a20d6` |
 
 The additional modules cover JPEG-LS, still BPG, FLIF, WebP, bundled DjVu and
 packJPG PJG. WebP and FLIF support still images and animated frames. DjVu
@@ -61,6 +62,18 @@ JPEG in memory and decoded by WIC. Keep the companion
 `PictureViewBpg.dll`, `PictureViewDjVu.dll` and `PictureViewPackJpg.dll` next to
 the modules that use them. The Windows thumbnail decoder uses the system's
 registered thumbnail providers.
+The SVG decoder uses LunaSVG and its bundled PlutoVG to rasterize static
+SVGs with transparency. External file references are disabled.
+Portions of the SVG renderer are copyright © 1996–2014 The FreeType
+Project (www.freetype.org). All rights reserved.
+
+To enable SVG animation in the image viewer, run
+`sh ci/fetch-webview2.sh /absolute/path/to/webview2` and set
+`PICTUREVIEW_WEBVIEW2_SDK` to that directory when building. The package
+includes the loader for the selected architecture. At runtime PictureView
+uses the installed Microsoft WebView2 Runtime to display SVG as an image
+with SMIL and CSS animations. Without the runtime, or in Far's Quick View
+panel, it displays the static LunaSVG raster.
 
 The OpenGL path uses PictureView 2's zoom and positioning. PictureView 3's
 shader effects and interactive JPEG reconstruction still need separate

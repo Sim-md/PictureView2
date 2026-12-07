@@ -876,6 +876,15 @@ uint PVDManager::GetNextDecoder(uint iDecoder, bool abForward)
 	return iDecoder;
 }
 
+const wchar_t* PVDManager::DecodedSourcePath() const
+{
+#ifdef PICTUREVIEW_BASE64
+	if (wrappedImage)
+		return wrappedImage->Path();
+#endif
+	return mps_FileName;
+}
+
 void PVDManager::Close(void)
 {
 	TODO("Переделать. Нужно контекст и плагин передавать аргументом в PVDManager::Close(void)");

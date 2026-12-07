@@ -10,13 +10,19 @@ wrapper = "Far3Wrap.dll" if arch == "x86" else "Far3Wrap64.dll"
 required = {
     "0PictureView.dll", "0PictureView.dl_", wrapper, "0PictureView.ini",
     "GDIPlus.pvd", "WIC.pvd", "EBMP.pvd", "JLS.pvd", "WebP.pvd", "Flif.pvd",
-    "Bpg.pvd", "DjVu.pvd", "Pjg.pvd", "ITP.pvd",
+    "Bpg.pvd", "DjVu.pvd", "Pjg.pvd", "ITP.pvd", "SVG.pvd",
     "PictureViewBpg.dll", "PictureViewDjVu.dll", "PictureViewPackJpg.dll",
+    "WebView2Loader.dll",
     "LICENSE-Base64.txt", "LICENSE-PictureView.txt", "LICENSE-Far3Wrap.txt",
 }
 missing = required - {path.name for path in package.iterdir()}
 if missing or (package / "Base64.pvd").exists():
     sys.exit(f"Incomplete or outdated package: {sorted(missing)}")
+
+for notice in ("LunaSVG.txt", "PlutoVG.txt", "PlutoVG-FreeType.txt", "PlutoVG-stb.txt",
+               "WebView2Loader.txt", "WebView2Loader-NOTICE.txt"):
+    if not (package / "licenses" / notice).is_file() or not (package / "licenses" / notice).stat().st_size:
+        sys.exit(f"Missing license notice: {notice}")
 
 for path in package.iterdir():
     if path.suffix not in {".dll", ".pvd", ".dl_"}:

@@ -36,6 +36,9 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //
 #include "ConEmuSupport.h"
 #include "PictureView_Lang.h"
+#ifdef PICTUREVIEW_WEBVIEW2
+#include "SvgAnimation.h"
+#endif
 #define RESET_VIEW_POS 0x7FFFFFFF
 
 #define KEY_PAN_DELAY 10
@@ -92,6 +95,9 @@ BOOL __stdcall DecodeCallback(void *pDecodeCallbackContext, UINT32 iStep, UINT32
 void InitImageDisplay(bool bResetViewPos = true)
 {
 	CFunctionLogger flog(L"InitImageDisplay(%i)", (int)bResetViewPos);
+#ifdef PICTUREVIEW_WEBVIEW2
+	CloseAnimatedSvg(g_Plugin.hWnd);
+#endif
 
 	if (g_Plugin.Image[0]->Animation)
 	{
@@ -1214,6 +1220,9 @@ LRESULT OnPaint(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 
 	ImgRect.right = ImgRect.left + lWidth;
 	ImgRect.bottom = ImgRect.top + lHeight;
+#ifdef PICTUREVIEW_WEBVIEW2
+	const RECT animationRect = ImgRect;
+#endif
 	//
 	//
 
@@ -1366,6 +1375,12 @@ LRESULT OnPaint(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 		}
 	}
 	
+#ifdef PICTUREVIEW_WEBVIEW2
+	const auto image = g_Plugin.Image[0];
+	const wchar_t* svgPath = lbRc && !(g_Plugin.FlagsWork & FW_QUICK_VIEW) && image->Decoder &&
+		lstrcmpW(image->FormatName, L"SVG") == 0 ? image->Decoder->DecodedSourcePath() : nullptr;
+	ShowAnimatedSvg(g_hInstance, hWnd, svgPath, animationRect, g_Plugin.BackColor());
+#endif
 	DWORD t1 = timeGetTime();
 
 	// Теперь делаем сами. т.к. в GDI+ теперь BeginPaint / EndPaint не вызывается
@@ -2028,6 +2043,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT messg, WPARAM wParam, LPARAM lParam)
 	//			result = lParam;
 	//	break;
 	case WM_DESTROY:
+#ifdef PICTUREVIEW_WEBVIEW2
+		CloseAnimatedSvg(hWnd);
+#endif
 		PVDManager::DisplayExit();
 		g_Plugin.FlagsWork |= FW_TERMINATE; // завершить все обработки и закрыть нить DisplayThread
 		//2010-04-30 Уберем, очередь потом почистится в конце DisplayThreadProcSEH
@@ -2454,6 +2472,9 @@ DWORD WINAPI DisplayThreadProcSEH(void *pParameter)
 		ShowCursor(TRUE);
 
 lExit:
+#ifdef PICTUREVIEW_WEBVIEW2
+	CloseAnimatedSvg(g_Plugin.hWnd);
+#endif
 	KillTimer(g_Plugin.hWnd, TIMER_HIDECURSOR);
 	KillTimer(g_Plugin.hWnd, TIMER_ANIMATION);
 	KillTimer(g_Plugin.hWnd, TIMER_REDRAWCON);

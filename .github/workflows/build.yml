@@ -39,7 +39,9 @@ jobs:
       - name: Build and package
         run: |
           export PICTUREVIEW_CODEC_SOURCES="$RUNNER_TEMP/codecs" BUILD_DIR="$RUNNER_TEMP/pictureview"
+          export PICTUREVIEW_WEBVIEW2_SDK="$RUNNER_TEMP/webview2"
           sh ci/fetch-codecs.sh "$PICTUREVIEW_CODEC_SOURCES"
+          sh ci/fetch-webview2.sh "$PICTUREVIEW_WEBVIEW2_SDK"
           sh PicView/build.sh "$ARCH"
           python3 ci/verify-package.py "$ARCH" "$BUILD_DIR/PictureView2"
           cp PicView/ARM64-BUILD.md PicView/PICTUREVIEW3-COMPATIBILITY.md ci/codec-sources.txt "$BUILD_DIR/PictureView2/"
@@ -117,8 +119,8 @@ jobs:
           cd dist
           sha256sum ./*.zip > SHA256SUMS.txt
           gh release create "$tag" ./*.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "PictureView 2 $version" --latest \
-            --notes "PictureView 2 for Far Manager on Windows ARM64, x86 and x64. Includes the full decoder set and Base64 and image data URL support. See the repository README for installation and upgrade instructions."
+            --target "$GITHUB_SHA" --title "PictureView 2 mod $version" --latest \
+            --notes "PictureView 2 mod for Far Manager on Windows ARM64, x86 and x64. Supports static SVG and SVG animation through the installed Microsoft WebView2 Runtime, with a static LunaSVG fallback. Includes the full decoder set, Base64 and image data URL support. See the repository README for installation and upgrade instructions."
       - name: Update Renewal feed
         env:
           GH_TOKEN: ${{ github.token }}

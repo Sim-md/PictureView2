@@ -27,7 +27,17 @@ build_dll() {
         -Wno-microsoft-enum-forward-reference -Wno-nonportable-include-path "$@"
 }
 
-build_dll -std=c++17 -DPICTUREVIEW_BASE64 Base64Image.cpp \
+set --
+if [ -n "${PICTUREVIEW_WEBVIEW2_SDK:-}" ]; then
+    sdk=$PICTUREVIEW_WEBVIEW2_SDK
+    set -- -DPICTUREVIEW_WEBVIEW2 -I"$sdk/build/native/include" SvgAnimation.cpp
+    mkdir -p "$package/licenses"
+    cp "$sdk/build/native/$arch/WebView2Loader.dll" "$package/"
+    cp "$sdk/LICENSE.txt" "$package/licenses/WebView2Loader.txt"
+    cp "$sdk/NOTICE.txt" "$package/licenses/WebView2Loader-NOTICE.txt"
+fi
+
+build_dll -std=c++17 -DPICTUREVIEW_BASE64 Base64Image.cpp "$@" \
     ConEmuSupport.cpp PictureView.cpp PictureView_Class.cpp PictureView_CMYK.cpp \
     PictureView_Configure.cpp PictureView_Display.cpp PictureView_Dlg.cpp \
     PictureView_FileName.cpp PictureView_Panel.cpp PictureView_TitleRepaint.cpp \

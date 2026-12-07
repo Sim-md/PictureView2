@@ -39,6 +39,14 @@ build_raster() {
 "$cmake" --build "$temp/webp" --target webpdemux --parallel "$jobs"
 build_raster WebP -I"$deps/webp/src" "$temp/webp/libwebpdemux.a" "$temp/webp/libwebp.a" "$temp/webp/libsharpyuv.a"
 
+"$cmake" -S "$deps/lunasvg" -B "$temp/svg" -DCMAKE_SYSTEM_NAME=Windows \
+    -DCMAKE_SYSTEM_PROCESSOR="$target" -DCMAKE_C_COMPILER="$cc" -DCMAKE_CXX_COMPILER="$cxx" \
+    -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DLUNASVG_BUILD_EXAMPLES=OFF \
+    -DLUNASVG_DISABLE_EXTERNAL_RESOURCES=ON
+"$cmake" --build "$temp/svg" --target lunasvg --parallel "$jobs"
+build_raster SVG -DLUNASVG_BUILD_STATIC -I"$deps/lunasvg/include" \
+    "$temp/svg/liblunasvg.a" "$temp/svg/plutovg/libplutovg.a"
+
 (
     # Use a disposable copy for the ARM64 header fix and upstream file layout.
     cp -R "$deps/flif/src" "$deps/flif/extern" "$temp/"
@@ -102,4 +110,9 @@ cp "$deps/bpg/README" "$package/licenses/libbpg-README.txt"
 cp "$deps/djvu/COPYING" "$package/licenses/DjVuLibre.txt"
 cp "$deps/djvu/COPYRIGHT" "$package/licenses/DjVuLibre-COPYRIGHT.txt"
 cp "$deps/packjpg/LICENSE" "$package/licenses/packJPG.txt"
+cp "$deps/lunasvg/LICENSE" "$package/licenses/LunaSVG.txt"
+cp "$deps/lunasvg/plutovg/LICENSE" "$package/licenses/PlutoVG.txt"
+cp "$deps/lunasvg/plutovg/source/FTL.TXT" "$package/licenses/PlutoVG-FreeType.txt"
+sed -n '/^ALTERNATIVE A - MIT License$/,/^ALTERNATIVE B - Public Domain/{ /^ALTERNATIVE B - Public Domain/d; p; }' \
+    "$deps/lunasvg/plutovg/source/plutovg-stb-image.h" > "$package/licenses/PlutoVG-stb.txt"
 cp "$src/../licenses/GPL-3.txt" "$src/../licenses/LGPL-2.1.txt" "$package/licenses/"
