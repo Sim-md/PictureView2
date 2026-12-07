@@ -30,8 +30,12 @@ build_dll() {
 set --
 if [ -n "${PICTUREVIEW_WEBVIEW2_SDK:-}" ]; then
     sdk=$PICTUREVIEW_WEBVIEW2_SDK
-    set -- -DPICTUREVIEW_WEBVIEW2 -I"$sdk/build/native/include" SvgAnimation.cpp
-    mkdir -p "$package/licenses"
+    include="$out/webview2-include"
+    mkdir -p "$package/licenses" "$include"
+    # The Microsoft SDK uses EventToken.h, but LLVM-MinGW ships eventtoken.h.
+    sed 's/^#include "EventToken\.h"/#include "eventtoken.h"/' \
+        "$sdk/build/native/include/WebView2.h" > "$include/WebView2.h"
+    set -- -DPICTUREVIEW_WEBVIEW2 -I"$include" SvgAnimation.cpp
     cp "$sdk/build/native/$arch/WebView2Loader.dll" "$package/"
     cp "$sdk/LICENSE.txt" "$package/licenses/WebView2Loader.txt"
     cp "$sdk/NOTICE.txt" "$package/licenses/WebView2Loader-NOTICE.txt"
